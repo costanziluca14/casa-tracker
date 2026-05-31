@@ -1,0 +1,18 @@
+{
+  "name": "casa-tracker",
+  "version": "1.0.0",
+  "description": "Tracker de construcción de casa",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.43.5",
+    "cors": "^2.8.5",
+    "dotenv": "^17.4.2",
+    "express": "^4.19.2",
+    "sql.js": "^1.12.0"
+  }
+}

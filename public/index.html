@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏡 Casa Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Syne',sans-serif;background:#0a0f1a;color:#e2e8f0;min-height:100vh}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:#0f172a}
+::-webkit-scrollbar-thumb{background:#334155;border-radius:3px}
+a{color:inherit;text-decoration:none}
+input,select,textarea{font-family:'Syne',sans-serif}
+select option{background:#0f172a}
+
+/* Layout */
+.header{background:linear-gradient(135deg,#0f172a,#0a1628);border-bottom:1px solid #1e293b;padding:22px 28px}
+.header-top{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:14px}
+.title-row{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+h1{font-size:24px;font-weight:800;color:#f1f5f9;letter-spacing:-.02em}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:#22c55e;display:inline-block;margin-right:6px;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.header-actions{display:flex;gap:9px;flex-wrap:wrap}
+
+/* Stats */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:20px}
+.stat-card{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:13px 15px}
+.stat-label{font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px}
+.stat-value{font-size:20px;font-weight:800}
+.stat-sub{font-size:11px;color:#64748b;margin-top:2px}
+.progress-bar{height:5px;background:#1e293b;border-radius:3px;overflow:hidden;margin-top:14px}
+.progress-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,#3b82f6,#22c55e);transition:width .5s ease}
+
+/* Main */
+.main{max-width:1400px;margin:0 auto;padding:22px 28px}
+
+/* Filters */
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;align-items:center}
+.pill{cursor:pointer;border:none;font-family:'Syne',sans-serif;font-weight:700;padding:6px 13px;border-radius:20px;font-size:12px;transition:all .15s}
+.pill:hover{transform:translateY(-1px)}
+.pill.active{background:#3b82f6;color:#fff;border:1px solid #3b82f6}
+.pill.inactive{background:#1e293b;color:#94a3b8;border:1px solid #334155}
+.filter-select{background:#1e293b;border:1px solid #334155;color:#94a3b8;border-radius:20px;padding:6px 12px;font-size:12px;font-family:'Syne',sans-serif;outline:none}
+
+/* Table */
+.table-wrap{background:#0f172a;border:1px solid #1e293b;border-radius:12px;overflow:hidden}
+.tbl-scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead tr{background:#1e293b;border-bottom:1px solid #334155}
+th{padding:10px 13px;text-align:left;font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.07em;white-space:nowrap}
+tbody tr{border-bottom:1px solid #1e293b;transition:background .12s}
+tbody tr:hover{background:#131c30}
+tbody tr:nth-child(even){background:#0a0e18}
+tbody tr:nth-child(even):hover{background:#131c30}
+td{padding:9px 13px;font-size:13px}
+.mono{font-family:'JetBrains Mono',monospace;font-size:12px}
+.empty{padding:40px;text-align:center;color:#475569}
+
+/* Estado select inline */
+.estado-select{border:none;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:700;cursor:pointer;outline:none;font-family:'Syne',sans-serif}
+
+/* Prioridad badge */
+.badge{font-size:10px;font-weight:700;padding:3px 8px;border-radius:4px}
+.badge-alta{background:#2a1010;color:#ef4444}
+.badge-media{background:#292013;color:#f59e0b}
+.badge-baja{background:#0f2318;color:#22c55e}
+
+/* Buttons */
+.btn{cursor:pointer;border:none;font-family:'Syne',sans-serif;font-weight:600;transition:all .15s;border-radius:8px}
+.btn:hover{filter:brightness(1.15)}
+.btn-green{background:#166534;color:#bbf7d0;padding:8px 15px;font-size:12px}
+.btn-blue{background:#1d4ed8;color:#bfdbfe;padding:8px 15px;font-size:12px}
+.btn-purple{background:#7c3aed;color:#ede9fe;padding:8px 15px;font-size:12px}
+.btn-edit{background:#1e3a5f;color:#60a5fa;padding:5px 9px;font-size:11px;border-radius:6px;border:none;cursor:pointer;font-family:'Syne',sans-serif;font-weight:600}
+.btn-del{background:#2a1010;color:#f87171;padding:5px 9px;font-size:11px;border-radius:6px;border:none;cursor:pointer;font-family:'Syne',sans-serif;font-weight:600}
+.btn-ghost{background:#334155;color:#94a3b8;padding:8px 18px;font-size:13px}
+.btn-save{background:#166534;color:#bbf7d0;padding:8px 20px;font-size:13px}
+
+/* Modal */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:#0f172a;border:1px solid #1e293b;border-radius:16px;width:100%;max-width:600px;max-height:90vh;overflow-y:auto;padding:26px}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.modal-title{font-size:16px;font-weight:800;color:#f1f5f9}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.full{grid-column:span 2}
+.field-label{font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px}
+.field-input{width:100%;background:#1e293b;border:1px solid #334155;color:#e2e8f0;border-radius:8px;padding:8px 11px;font-size:13px;outline:none;font-family:'Syne',sans-serif}
+.field-input:focus{border-color:#3b82f6}
+.modal-actions{display:flex;gap:9px;margin-top:18px}
+
+/* Add form */
+.add-form{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:18px;margin-bottom:18px}
+.add-title{font-size:14px;font-weight:700;color:#a78bfa;margin-bottom:14px}
+
+/* Cloud note */
+.cloud-note{margin-top:18px;padding:14px 16px;background:#1e293b;border-radius:10px;border:1px solid #334155;display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.cloud-note-text{flex:1}
+.cloud-note-title{font-size:13px;font-weight:700;color:#94a3b8;margin-bottom:3px}
+.cloud-note-desc{font-size:12px;color:#64748b}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;right:24px;background:#1e293b;border:1px solid #334155;color:#e2e8f0;padding:12px 18px;border-radius:10px;font-size:13px;z-index:100;animation:fadeIn .2s ease;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* Overbudget */
+.over{color:#ef4444}
+.ok{color:#22c55e}
+
+/* Loading */
+#loading{display:flex;align-items:center;justify-content:center;min-height:60vh;color:#64748b;font-size:15px}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div style="max-width:1400px;margin:0 auto">
+    <div class="header-top">
+      <div>
+        <div class="title-row">
+          <span style="font-size:26px">🏡</span>
+          <h1>Construcción Casa</h1>
+        </div>
+        <p style="color:#64748b;font-size:12px">
+          <span class="sync-dot"></span>
+          <span id="sync-label">Cargando...</span>
+        </p>
+      </div>
+      <div class="header-actions">
+        <button class="btn btn-green" onclick="exportExcel()">📥 Excel</button>
+        <button class="btn btn-blue"  onclick="exportCSV()">📊 CSV (Power BI)</button>
+        <button class="btn btn-purple" onclick="openAdd()">+ Nuevo Hito</button>
+      </div>
+    </div>
+
+    <div class="stats-grid" id="stats-grid">
+      <div class="stat-card"><div class="stat-label">Avance</div><div class="stat-value" style="color:#3b82f6" id="s-pct">—</div><div class="stat-sub" id="s-pct-sub">—</div></div>
+      <div class="stat-card"><div class="stat-label">En progreso</div><div class="stat-value" style="color:#f59e0b" id="s-prog">—</div></div>
+      <div class="stat-card"><div class="stat-label">Bloqueados</div><div class="stat-value" style="color:#ef4444" id="s-bloq">—</div></div>
+      <div class="stat-card"><div class="stat-label">Presupuesto</div><div class="stat-value mono" style="color:#8b5cf6;font-size:15px" id="s-pres">—</div></div>
+      <div class="stat-card"><div class="stat-label">Costo real</div><div class="stat-value mono" style="color:#22c55e;font-size:15px" id="s-cost">—</div></div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- Filters -->
+  <div class="filters" id="cat-pills">
+    <button class="pill active" data-cat="all" onclick="setCat('all',this)">🗂️ Todos</button>
+  </div>
+
+  <!-- Add form (hidden by default) -->
+  <div class="add-form" id="add-form" style="display:none">
+    <div class="add-title">+ Nuevo Hito</div>
+    <div class="grid2">
+      <div>
+        <div class="field-label">Categoría</div>
+        <select class="field-input" id="add-cat"></select>
+      </div>
+      <div class="full">
+        <div class="field-label">Nombre *</div>
+        <input class="field-input" id="add-nombre" placeholder="Ej: Compra de cerámicos">
+      </div>
+      <div>
+        <div class="field-label">Prioridad</div>
+        <select class="field-input" id="add-prioridad">
+          <option value="alta">Alta</option>
+          <option value="media" selected>Media</option>
+          <option value="baja">Baja</option>
+        </select>
+      </div>
+      <div>
+        <div class="field-label">Responsable</div>
+        <input class="field-input" id="add-resp" placeholder="Nombre">
+      </div>
+    </div>
+    <div style="display:flex;gap:9px;margin-top:13px">
+      <button class="btn btn-save" onclick="submitAdd()">Agregar</button>
+      <button class="btn btn-ghost" onclick="closeAdd()">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <div class="tbl-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>Categoría</th><th>Hito / Tarea</th><th>Estado</th>
+            <th>Prior.</th><th>Responsable</th><th>Inicio</th><th>Término</th>
+            <th>Presupuesto</th><th>Costo Real</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="tabla-body">
+          <tr><td colspan="11" class="empty">Cargando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Cloud note -->
+  <div class="cloud-note">
+    <span style="font-size:22px">☁️</span>
+    <div class="cloud-note-text">
+      <div class="cloud-note-title">Compartir con tu pareja</div>
+      <div class="cloud-note-desc">
+        En modo <strong style="color:#60a5fa">local</strong>: ambos deben conectarse a la misma red local o compartir el archivo <code>casa.db</code> por Google Drive/iCloud.<br>
+        En modo <strong style="color:#a78bfa">Supabase</strong>: configura <code>SUPABASE_URL</code> y <code>SUPABASE_ANON_KEY</code> → ambos ven los datos en tiempo real desde cualquier dispositivo.
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <span id="mode-badge" style="font-size:11px;font-weight:700;padding:4px 10px;border-radius:6px;background:#1e3a5f;color:#60a5fa">Local / SQLite</span>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="overlay" id="modal" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">✏️ Editar Hito</div>
+      <button class="btn btn-ghost" style="padding:5px 11px;font-size:13px" onclick="closeModal()">✕</button>
+    </div>
+    <div class="grid2">
+      <div class="full">
+        <div class="field-label">Nombre</div>
+        <input class="field-input" id="m-nombre">
+      </div>
+      <div>
+        <div class="field-label">Categoría</div>
+        <select class="field-input" id="m-cat"></select>
+      </div>
+      <div>
+        <div class="field-label">Estado</div>
+        <select class="field-input" id="m-estado">
+          <option value="pendiente">Pendiente</option>
+          <option value="en_progreso">En Progreso</option>
+          <option value="completado">Completado</option>
+          <option value="bloqueado">Bloqueado</option>
+        </select>
+      </div>
+      <div>
+        <div class="field-label">Prioridad</div>
+        <select class="field-input" id="m-prioridad">
+          <option value="alta">Alta</option>
+          <option value="media">Media</option>
+          <option value="baja">Baja</option>
+        </select>
+      </div>
+      <div>
+        <div class="field-label">Responsable</div>
+        <input class="field-input" id="m-resp" placeholder="Nombre">
+      </div>
+      <div>
+        <div class="field-label">Fecha Inicio</div>
+        <input class="field-input" type="date" id="m-inicio">
+      </div>
+      <div>
+        <div class="field-label">Fecha Término</div>
+        <input class="field-input" type="date" id="m-fin">
+      </div>
+      <div>
+        <div class="field-label">Presupuesto (CLP)</div>
+        <input class="field-input" type="number" id="m-pres" placeholder="0">
+      </div>
+      <div>
+        <div class="field-label">Costo Real (CLP)</div>
+        <input class="field-input" type="number" id="m-cost" placeholder="0">
+      </div>
+      <div class="full">
+        <div class="field-label">Notas</div>
+        <textarea class="field-input" id="m-notas" rows="3" style="resize:vertical" placeholder="Detalles, proveedores, observaciones..."></textarea>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-save" onclick="saveModal()">Guardar</button>
+      <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+// ── Config ──────────────────────────────────────────────────
+const API = ""; // vacío = mismo origen (relativo)
+
+const ESTADOS = {
+  pendiente:   { label:"Pendiente",   color:"#94a3b8", bg:"#1e293b" },
+  en_progreso: { label:"En Progreso", color:"#f59e0b", bg:"#292013" },
+  completado:  { label:"Completado",  color:"#22c55e", bg:"#0f2318" },
+  bloqueado:   { label:"Bloqueado",   color:"#ef4444", bg:"#2a1010" },
+};
+
+// ── State ────────────────────────────────────────────────────
+let categorias = [];
+let hitos = [];
+let catActiva = "all";
+let estadoActivo = "all";
+let editId = null;
+
+// ── Init ─────────────────────────────────────────────────────
+async function init() {
+  await loadCategorias();
+  await loadHitos();
+  await loadStats();
+  syncLabel();
+  checkMode();
+}
+
+async function loadCategorias() {
+  categorias = await apiFetch("/api/categorias");
+  renderPills();
+  populateCatSelects();
+}
+
+async function loadHitos() {
+  const params = new URLSearchParams();
+  if (catActiva !== "all") params.set("categoria", catActiva);
+  if (estadoActivo !== "all") params.set("estado", estadoActivo);
+  const qs = params.toString();
+  hitos = await apiFetch("/api/hitos" + (qs ? "?" + qs : ""));
+  renderTable();
+}
+
+async function loadStats() {
+  const s = await apiFetch("/api/stats");
+  const pct = s.total ? Math.round(((s.por_estado.completado||0)/s.total)*100) : 0;
+  document.getElementById("s-pct").textContent = pct + "%";
+  document.getElementById("s-pct-sub").textContent = `${s.por_estado.completado||0}/${s.total} hitos`;
+  document.getElementById("s-prog").textContent = s.por_estado.en_progreso || 0;
+  document.getElementById("s-bloq").textContent = s.por_estado.bloqueado || 0;
+  document.getElementById("s-pres").textContent = fmt(s.presupuesto_total);
+  document.getElementById("s-cost").textContent = fmt(s.costo_total);
+  document.getElementById("progress-fill").style.width = pct + "%";
+}
+
+// ── Render ───────────────────────────────────────────────────
+function renderPills() {
+  const wrap = document.getElementById("cat-pills");
+  wrap.innerHTML = `<button class="pill active" data-cat="all" onclick="setCat('all',this)">🗂️ Todos</button>`;
+  for (const c of categorias) {
+    wrap.innerHTML += `<button class="pill inactive" data-cat="${c.id}" onclick="setCat('${c.id}',this)">${c.icono} ${c.label}</button>`;
+  }
+  // add estado filter
+  wrap.innerHTML += `<select class="filter-select" onchange="setEstado(this.value)">
+    <option value="all">Todos los estados</option>
+    <option value="pendiente">Pendiente</option>
+    <option value="en_progreso">En Progreso</option>
+    <option value="completado">Completado</option>
+    <option value="bloqueado">Bloqueado</option>
+  </select>`;
+}
+
+function populateCatSelects() {
+  const opts = categorias.map(c => `<option value="${c.id}">${c.icono} ${c.label}</option>`).join("");
+  document.getElementById("add-cat").innerHTML = opts;
+  document.getElementById("m-cat").innerHTML = opts;
+}
+
+function renderTable() {
+  const tbody = document.getElementById("tabla-body");
+  if (!hitos.length) { tbody.innerHTML = `<tr><td colspan="11" class="empty">No hay hitos para los filtros seleccionados.</td></tr>`; return; }
+  tbody.innerHTML = hitos.map(h => {
+    const cat = categorias.find(c => c.id === h.categoria_id) || {};
+    const est = ESTADOS[h.estado] || ESTADOS.pendiente;
+    const over = h.presupuesto && h.costo_real && h.costo_real > h.presupuesto;
+    const strike = h.estado === "completado" ? "text-decoration:line-through;color:#64748b" : "color:#e2e8f0";
+    return `<tr>
+      <td class="mono" style="color:#475569">${h.id}</td>
+      <td style="font-size:12px;color:#94a3b8;white-space:nowrap">${cat.icono||""} ${cat.label||""}</td>
+      <td style="${strike};font-weight:600;min-width:200px">${esc(h.nombre)}</td>
+      <td>
+        <select class="estado-select" style="background:${est.bg};color:${est.color};border:1px solid ${est.color}40"
+          onchange="patchEstado(${h.id},this.value)">
+          ${Object.entries(ESTADOS).map(([k,v])=>`<option value="${k}"${h.estado===k?" selected":""}>${v.label}</option>`).join("")}
+        </select>
+      </td>
+      <td><span class="badge badge-${h.prioridad}">${h.prioridad.toUpperCase()}</span></td>
+      <td style="font-size:12px;color:#94a3b8">${h.responsable||"<span style='color:#334155'>—</span>"}</td>
+      <td class="mono" style="color:#94a3b8">${h.fecha_inicio||"<span style='color:#334155'>—</span>"}</td>
+      <td class="mono" style="color:#94a3b8">${h.fecha_fin||"<span style='color:#334155'>—</span>"}</td>
+      <td class="mono" style="color:#94a3b8">${h.presupuesto ? fmt(h.presupuesto) : "<span style='color:#334155'>—</span>"}</td>
+      <td class="mono ${over?"over":"ok"}">${h.costo_real ? fmt(h.costo_real)+(over?" ▲":"") : "<span style='color:#334155'>—</span>"}</td>
+      <td><div style="display:flex;gap:5px">
+        <button class="btn-edit" onclick="openEdit(${h.id})">Editar</button>
+        <button class="btn-del"  onclick="deleteHito(${h.id})">✕</button>
+      </div></td>
+    </tr>`;
+  }).join("");
+}
+
+// ── Filters ──────────────────────────────────────────────────
+window.setCat = function(cat, el) {
+  catActiva = cat;
+  document.querySelectorAll(".pill").forEach(p => { p.classList.remove("active"); p.classList.add("inactive"); });
+  el.classList.remove("inactive"); el.classList.add("active");
+  loadHitos();
+};
+
+window.setEstado = function(v) { estadoActivo = v; loadHitos(); };
+
+// ── CRUD ─────────────────────────────────────────────────────
+window.patchEstado = async function(id, estado) {
+  await apiFetch(`/api/hitos/${id}`, "PATCH", { estado });
+  await loadStats();
+  toast("Estado actualizado ✓");
+};
+
+window.deleteHito = async function(id) {
+  if (!confirm("¿Eliminar este hito?")) return;
+  await apiFetch(`/api/hitos/${id}`, "DELETE");
+  await loadHitos(); await loadStats();
+  toast("Hito eliminado");
+};
+
+// Add
+window.openAdd = function() { document.getElementById("add-form").style.display = "block"; };
+window.closeAdd = function() { document.getElementById("add-form").style.display = "none"; };
+window.submitAdd = async function() {
+  const nombre = document.getElementById("add-nombre").value.trim();
+  if (!nombre) return alert("El nombre es requerido");
+  await apiFetch("/api/hitos", "POST", {
+    categoria_id: document.getElementById("add-cat").value,
+    nombre,
+    prioridad: document.getElementById("add-prioridad").value,
+    responsable: document.getElementById("add-resp").value,
+  });
+  document.getElementById("add-nombre").value = "";
+  document.getElementById("add-resp").value = "";
+  closeAdd();
+  await loadHitos(); await loadStats();
+  toast("Hito agregado ✓");
+};
+
+// Edit modal
+window.openEdit = function(id) {
+  const h = hitos.find(x => x.id === id); if (!h) return;
+  editId = id;
+  document.getElementById("m-nombre").value   = h.nombre || "";
+  document.getElementById("m-cat").value      = h.categoria_id || "";
+  document.getElementById("m-estado").value   = h.estado || "pendiente";
+  document.getElementById("m-prioridad").value= h.prioridad || "media";
+  document.getElementById("m-resp").value     = h.responsable || "";
+  document.getElementById("m-inicio").value   = h.fecha_inicio || "";
+  document.getElementById("m-fin").value      = h.fecha_fin || "";
+  document.getElementById("m-pres").value     = h.presupuesto || "";
+  document.getElementById("m-cost").value     = h.costo_real || "";
+  document.getElementById("m-notas").value    = h.notas || "";
+  document.getElementById("modal").style.display = "flex";
+};
+window.closeModal = function() { document.getElementById("modal").style.display = "none"; editId = null; };
+window.saveModal = async function() {
+  if (!editId) return;
+  await apiFetch(`/api/hitos/${editId}`, "PATCH", {
+    nombre:       document.getElementById("m-nombre").value,
+    categoria_id: document.getElementById("m-cat").value,
+    estado:       document.getElementById("m-estado").value,
+    prioridad:    document.getElementById("m-prioridad").value,
+    responsable:  document.getElementById("m-resp").value,
+    fecha_inicio: document.getElementById("m-inicio").value || null,
+    fecha_fin:    document.getElementById("m-fin").value || null,
+    presupuesto:  document.getElementById("m-pres").value || null,
+    costo_real:   document.getElementById("m-cost").value || null,
+    notas:        document.getElementById("m-notas").value,
+  });
+  closeModal();
+  await loadHitos(); await loadStats();
+  toast("Guardado ✓");
+};
+
+// ── Export ────────────────────────────────────────────────────
+window.exportExcel = async function() {
+  const all = await apiFetch("/api/hitos");
+  const { utils, writeFile } = await import("https://cdn.sheetjs.com/xlsx-0.20.2/package/xlsx.mjs");
+  const rows = all.map(h => ({
+    "ID": h.id,
+    "Categoría": (categorias.find(c=>c.id===h.categoria_id)||{}).label || h.categoria_id,
+    "Hito": h.nombre,
+    "Estado": ESTADOS[h.estado]?.label || h.estado,
+    "Prioridad": h.prioridad,
+    "Responsable": h.responsable || "",
+    "Fecha Inicio": h.fecha_inicio || "",
+    "Fecha Término": h.fecha_fin || "",
+    "Presupuesto (CLP)": h.presupuesto || "",
+    "Costo Real (CLP)": h.costo_real || "",
+    "Diferencia": (h.presupuesto && h.costo_real) ? h.costo_real - h.presupuesto : "",
+    "Notas": h.notas || "",
+  }));
+  const wb = utils.book_new();
+  const ws = utils.json_to_sheet(rows);
+  ws["!cols"] = [5,22,40,14,10,16,14,14,18,18,14,30].map(w=>({wch:w}));
+  utils.book_append_sheet(wb, ws, "Hitos");
+  writeFile(wb, `construccion_casa_${new Date().toISOString().split("T")[0]}.xlsx`);
+};
+
+window.exportCSV = async function() {
+  const all = await apiFetch("/api/hitos");
+  const { utils, writeFile } = await import("https://cdn.sheetjs.com/xlsx-0.20.2/package/xlsx.mjs");
+  const rows = all.map(h => ({
+    ID: h.id,
+    Categoria: (categorias.find(c=>c.id===h.categoria_id)||{}).label || h.categoria_id,
+    Nombre: h.nombre, Estado: ESTADOS[h.estado]?.label||h.estado,
+    Prioridad: h.prioridad, Responsable: h.responsable||"",
+    FechaInicio: h.fecha_inicio||"", FechaTermino: h.fecha_fin||"",
+    Presupuesto: h.presupuesto||0, CostoReal: h.costo_real||0,
+    Diferencia: (h.costo_real||0)-(h.presupuesto||0),
+    Completado: h.estado==="completado"?1:0,
+  }));
+  const wb = utils.book_new();
+  utils.book_append_sheet(wb, utils.json_to_sheet(rows), "Data");
+  writeFile(wb, `pbi_construccion_${new Date().toISOString().split("T")[0]}.csv`, { bookType:"csv" });
+};
+
+// ── Helpers ───────────────────────────────────────────────────
+async function apiFetch(url, method="GET", body) {
+  const opts = { method, headers: { "Content-Type":"application/json" } };
+  if (body) opts.body = JSON.stringify(body);
+  const r = await fetch(API + url, opts);
+  if (method === "DELETE") return;
+  return r.json();
+}
+
+function fmt(n) { return n != null ? "$" + Number(n).toLocaleString("es-CL") : "—"; }
+function esc(s) { const d=document.createElement("div"); d.textContent=s; return d.innerHTML; }
+function syncLabel() { document.getElementById("sync-label").textContent = "Conectado · " + new Date().toLocaleTimeString("es-CL"); }
+
+function toast(msg) {
+  const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(()=>t.remove(), 2500);
+}
+
+async function checkMode() {
+  try {
+    const r = await fetch("/api/stats");
+    const badge = document.getElementById("mode-badge");
+    if (r.ok) { badge.style.background="#2e1065"; badge.style.color="#a78bfa"; badge.textContent="🌐 Supabase / Nube"; }
+  } catch {}
+}
+
+init();
+</script>
+</body>
+</html>
